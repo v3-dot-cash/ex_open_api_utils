@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.2](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.17.1...v0.17.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **mapper:** choose the map direction when the derive macro expands ([#50](https://github.com/v3-dot-cash/ex_open_api_utils/issues/50)) ([ba71cc5](https://github.com/v3-dot-cash/ex_open_api_utils/commit/ba71cc572a46afcaaca4080ad9eccf200d9f250c))
+* **mapper:** choose the map direction when the derive macro expands ([#50](https://github.com/v3-dot-cash/ex_open_api_utils/issues/50)) ([70dfbff](https://github.com/v3-dot-cash/ex_open_api_utils/commit/70dfbffa0ef2ff8362189bc2eca1d68acefaff4e))
+
 ## [0.17.1](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.17.0...v0.17.1) (2026-05-11)
 
 
