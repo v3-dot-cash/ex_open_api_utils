@@ -55,6 +55,12 @@ mix docs                     # Generate documentation
 
 ## Publishing to Hex
 
+Publishing is a manual step. Merging the release-please pull request creates
+the tag and the GitHub release, but nothing publishes to Hex on its own. From
+an up-to-date `main`:
+
 ```bash
 mix hex.publish              # Publish package to Hex.pm
 ```
+
+Hex asks for a one-time code, so this cannot run in CI.

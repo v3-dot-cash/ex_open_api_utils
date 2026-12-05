@@ -89,7 +89,7 @@ defmodule PhoenixEctoOpenApiDemo.MixProject do
       {:phoenix, "~> 1.8"},
       {:phoenix_ecto, "~> 4.7"},
       {:ecto_sql, "~> 3.13"},
-      {:postgrex, "~> 0.21.1"},
+      {:postgrex, "~> 0.23.0"},
       {:swoosh, "~> 1.19"},
       {:finch, "~> 0.20.0"},
       {:telemetry_metrics, "~> 1.1"},
