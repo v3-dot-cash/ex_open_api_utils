@@ -138,7 +138,6 @@ defmodule ExOpenApiUtils do
   alias ExOpenApiUtils.Property
   alias ExOpenApiUtils.SchemaDefinition
   alias ExOpenApiUtils.Tag
-  require Protocol
 
   @doc """
   Returns the OpenAPI version string for 3.2 compliance.

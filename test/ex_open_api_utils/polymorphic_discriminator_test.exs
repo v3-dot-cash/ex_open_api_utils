@@ -730,10 +730,10 @@ defmodule ExOpenApiUtils.PolymorphicDiscriminatorTest do
     # contains every literal atom the compiled module will materialize at
     # load time.
     #
-    # Test support files are loaded via `Code.compile_file/1` in
-    # `test_helper.exs` — the resulting binaries are stashed in
-    # `:persistent_term` so these tests can read them without the file
-    # being written to disk.
+    # Test support files are compiled by Mix (`test/support` is on
+    # `elixirc_paths` in the test environment), so `beam_binary/1` in
+    # `test_helper.exs` reads each module's compiled `.beam` from the
+    # code path.
 
     defp literal_atoms_in(module) do
       bin = ExOpenApiUtilsTest.CompiledFixtures.beam_binary(module)

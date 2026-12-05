@@ -18,85 +18,96 @@ defimpl ExOpenApiUtils.Mapper, for: Any do
     self_stamp_wire = Keyword.get(opts, :self_stamp_wire)
     self_stamp_ast = build_self_stamp_ast(self_stamp_atom, self_stamp_wire)
 
+    # GH-50 — `map_direction` is already known here, while the macro expands,
+    # so the branch is chosen now and only that branch is written into
+    # `to_map/1`. Writing a `case` on it into the generated code would leave
+    # every derived impl with one branch that can never run, which Dialyzer
+    # reports at line 1 of the module that uses the library.
+    result_ast =
+      case map_direction do
+        :from_ecto ->
+          quote do
+            Enum.reduce(unquote(Macro.escape(property_attrs)), %{}, fn %Property{} = property,
+                                                                       acc ->
+              source = property.source || property.key
+
+              val =
+                if is_list(source) do
+                  Enum.reduce(source, arg, fn key, acc ->
+                    if acc, do: Map.get(acc, key)
+                  end)
+                else
+                  Map.get(arg, source)
+                end
+
+              raw_val = val
+              val = val |> ExOpenApiUtils.Mapper.to_map()
+
+              val =
+                ExOpenApiUtils.Mapper.Polymorphic.inject(
+                  val,
+                  raw_val,
+                  property.key,
+                  unquote(Macro.escape(polymorphic_variants)),
+                  :from_ecto
+                )
+
+              ExOpenApiUtils.Mapper.Utils.nil_aware_put(
+                acc,
+                Atom.to_string(property.key),
+                val,
+                property.schema
+              )
+            end)
+          end
+
+        :from_open_api ->
+          quote do
+            Enum.reduce(unquote(Macro.escape(property_attrs)), %{}, fn %Property{} = property,
+                                                                       acc ->
+              destination = property.source || property.key
+
+              raw_val = Map.get(arg, property.key)
+              val = raw_val |> ExOpenApiUtils.Mapper.to_map()
+
+              val =
+                ExOpenApiUtils.Mapper.Polymorphic.inject(
+                  val,
+                  raw_val,
+                  property.key,
+                  unquote(Macro.escape(polymorphic_variants)),
+                  :from_open_api
+                )
+
+              if is_list(destination) do
+                [root | rest] = destination
+                exploded_map = ExOpenApiUtils.Mapper.Utils.explode_map(rest, val)
+
+                ExOpenApiUtils.Mapper.Utils.nil_aware_merge(
+                  acc,
+                  root,
+                  exploded_map,
+                  val,
+                  property.schema
+                )
+              else
+                ExOpenApiUtils.Mapper.Utils.nil_aware_put(
+                  acc,
+                  destination,
+                  val,
+                  property.schema
+                )
+              end
+            end)
+          end
+      end
+
     quote do
       alias ExOpenApiUtils.Property
 
       defimpl ExOpenApiUtils.Mapper, for: unquote(module) do
         def to_map(arg) do
-          result =
-            case unquote(map_direction) do
-              :from_ecto ->
-                Enum.reduce(unquote(Macro.escape(property_attrs)), %{}, fn %Property{} = property,
-                                                                           acc ->
-                  source = property.source || property.key
-
-                  val =
-                    if is_list(source) do
-                      Enum.reduce(source, arg, fn key, acc ->
-                        if acc, do: Map.get(acc, key)
-                      end)
-                    else
-                      Map.get(arg, source)
-                    end
-
-                  raw_val = val
-                  val = val |> ExOpenApiUtils.Mapper.to_map()
-
-                  val =
-                    ExOpenApiUtils.Mapper.Polymorphic.inject(
-                      val,
-                      raw_val,
-                      property.key,
-                      unquote(Macro.escape(polymorphic_variants)),
-                      :from_ecto
-                    )
-
-                  ExOpenApiUtils.Mapper.Utils.nil_aware_put(
-                    acc,
-                    Atom.to_string(property.key),
-                    val,
-                    property.schema
-                  )
-                end)
-
-              :from_open_api ->
-                Enum.reduce(unquote(Macro.escape(property_attrs)), %{}, fn %Property{} = property,
-                                                                           acc ->
-                  destination = property.source || property.key
-
-                  raw_val = Map.get(arg, property.key)
-                  val = raw_val |> ExOpenApiUtils.Mapper.to_map()
-
-                  val =
-                    ExOpenApiUtils.Mapper.Polymorphic.inject(
-                      val,
-                      raw_val,
-                      property.key,
-                      unquote(Macro.escape(polymorphic_variants)),
-                      :from_open_api
-                    )
-
-                  if is_list(destination) do
-                    [root | rest] = destination
-                    exploded_map = ExOpenApiUtils.Mapper.Utils.explode_map(rest, val)
-
-                    ExOpenApiUtils.Mapper.Utils.nil_aware_merge(
-                      acc,
-                      root,
-                      exploded_map,
-                      val,
-                      property.schema
-                    )
-                  else
-                    ExOpenApiUtils.Mapper.Utils.nil_aware_put(
-                      acc,
-                      destination,
-                      val,
-                      property.schema
-                    )
-                  end
-                end)
-            end
+          result = unquote(result_ast)
 
           unquote(self_stamp_ast)
         end

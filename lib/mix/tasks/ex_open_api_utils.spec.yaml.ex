@@ -1,9 +1,7 @@
 defmodule Mix.Tasks.ExOpenApiUtils.Spec.Yaml do
   use Mix.Task
-  require Mix.Generator
 
   @default_filename "openapi.yaml"
-  @dialyzer {:nowarn_function, encoder: 0}
 
   @impl Mix.Task
   def run(argv) do
@@ -28,10 +26,7 @@ defmodule Mix.Tasks.ExOpenApiUtils.Spec.Yaml do
     end
   end
 
-  defp encoder do
-    OpenApiSpex.OpenApi.yaml_encoder() ||
-      Mix.raise(
-        "could not load YAML encoder, please add one of supported encoders to dependencies."
-      )
-  end
+  # `ymlr` is a required dependency of this library, so OpenApiSpex always
+  # has a YAML encoder to return here.
+  defp encoder, do: OpenApiSpex.OpenApi.yaml_encoder()
 end

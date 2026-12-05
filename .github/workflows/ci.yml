@@ -34,6 +34,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-mix-library-
 
+      - name: Restore Dialyzer PLT cache
+        uses: actions/cache@v4
+        with:
+          path: _build/plts
+          key: ${{ runner.os }}-plt-otp-${{ env.OTP_VERSION }}-elixir-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-plt-otp-${{ env.OTP_VERSION }}-elixir-${{ env.ELIXIR_VERSION }}-
+
       - name: Install dependencies
         run: mix deps.get
 
@@ -51,6 +59,11 @@ jobs:
 
       - name: Run tests
         run: mix test
+
+      # Runs over the library and the schemas in test/support, so a warning
+      # in the code the library generates into a schema fails the build.
+      - name: Run Dialyzer
+        run: mix dialyzer --format github
 
       - name: Test Summary
         if: always()

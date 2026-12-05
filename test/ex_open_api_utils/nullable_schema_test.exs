@@ -35,7 +35,7 @@ defmodule ExOpenApiUtils.NullableSchemaTest do
     test "existing schemas work without nullable (backward compatibility)" do
       # Use existing TestSchema which doesn't have nullable
       schema = ExOpenApiUtilsTest.OpenApiSchema.TestSchemaRequest.schema()
-      assert is_nil(schema.nullable) or schema.nullable == false
+      refute schema.nullable
     end
   end
 end
