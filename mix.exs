@@ -9,7 +9,13 @@ defmodule ExOpenApiUtils.MixProject do
       description: "Elixir utilities for OpenAPI 3.1 schema generation from Ecto schemas",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      elixirc_paths: elixirc_paths(Mix.env()),
       consolidate_protocols: Mix.env() != :test,
+      dialyzer: [
+        plt_core_path: "_build/plts",
+        plt_local_path: "_build/plts",
+        plt_add_apps: [:mix]
+      ],
       test_coverage: [
         # Exclude modules that are genuinely not unit-testable:
         #   * The yaml-dump mix task is a CLI entrypoint exercised via
@@ -33,12 +39,24 @@ defmodule ExOpenApiUtils.MixProject do
     ]
   end
 
+  # Dialyzer always runs in the test environment, because that is the build
+  # that holds the test support schemas (see `elixirc_paths/1`).
+  def cli do
+    [preferred_envs: [dialyzer: :test]]
+  end
+
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
       extra_applications: [:logger]
     ]
   end
+
+  # The test support schemas are compiled into the test build so that
+  # `mix compile --warnings-as-errors` and `mix dialyzer` both check the code
+  # the library generates into a module that uses it.
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_env), do: ["lib"]
 
   # Run "mix help deps" to learn about dependencies.
   defp deps do
@@ -49,7 +67,8 @@ defmodule ExOpenApiUtils.MixProject do
       {:inflex, "~> 2.1"},
       {:ymlr, "~> 5.1"},
       {:polymorphic_embed, "~> 5.0", only: :test},
-      {:credo, "~> 1.7", only: [:dev, :test], runtime: false}
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 end
