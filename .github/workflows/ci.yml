@@ -5,14 +5,20 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  ELIXIR_VERSION: "1.18.3"
-  OTP_VERSION: "27.3"
-
+# Both jobs run on the oldest Elixir the library supports and on the newest
+# one, because Elixir 1.20 reports warnings that 1.18 does not.
 jobs:
   library:
-    name: Library Tests
+    name: Library Tests (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - elixir: "1.18.3"
+            otp: "27.3"
+          - elixir: "1.20.5"
+            otp: "29.1"
     env:
       MIX_ENV: test
     steps:
@@ -21,8 +27,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          otp-version: ${{ env.OTP_VERSION }}
-          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
 
       - name: Restore dependencies cache
         uses: actions/cache@v4
@@ -30,20 +36,21 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-library-${{ hashFiles('mix.lock') }}
+          key: ${{ runner.os }}-mix-library-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-library-
+            ${{ runner.os }}-mix-library-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-
 
       - name: Restore Dialyzer PLT cache
         uses: actions/cache@v4
         with:
           path: _build/plts
-          key: ${{ runner.os }}-plt-otp-${{ env.OTP_VERSION }}-elixir-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          key: ${{ runner.os }}-plt-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-plt-otp-${{ env.OTP_VERSION }}-elixir-${{ env.ELIXIR_VERSION }}-
+            ${{ runner.os }}-plt-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-
 
+      # --check-locked fails the build if mix.lock would change.
       - name: Install dependencies
-        run: mix deps.get
+        run: mix deps.get --check-locked
 
       - name: Compile dependencies
         run: mix deps.compile
@@ -69,11 +76,19 @@ jobs:
         if: always()
         run: |
           echo "## Library Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "Library suite completed on OTP ${{ env.OTP_VERSION }} / Elixir ${{ env.ELIXIR_VERSION }}." >> $GITHUB_STEP_SUMMARY
+          echo "Library suite completed on OTP ${{ matrix.otp }} / Elixir ${{ matrix.elixir }}." >> $GITHUB_STEP_SUMMARY
 
   example-app:
-    name: Example App Tests
+    name: Example App Tests (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - elixir: "1.18.3"
+            otp: "27.3"
+          - elixir: "1.20.5"
+            otp: "29.1"
     env:
       MIX_ENV: test
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/phoenix_ecto_open_api_demo_test
@@ -97,8 +112,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          otp-version: ${{ env.OTP_VERSION }}
-          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
 
       - name: Restore dependencies cache
         uses: actions/cache@v4
@@ -108,16 +123,18 @@ jobs:
             _build
             examples/phoenix_ecto_open_api_demo/deps
             examples/phoenix_ecto_open_api_demo/_build
-          key: ${{ runner.os }}-mix-example-${{ hashFiles('mix.lock', 'examples/phoenix_ecto_open_api_demo/mix.lock') }}
+          key: ${{ runner.os }}-mix-example-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-${{ hashFiles('mix.lock', 'examples/phoenix_ecto_open_api_demo/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-example-
+            ${{ runner.os }}-mix-example-otp-${{ matrix.otp }}-elixir-${{ matrix.elixir }}-
 
       - name: Install library dependencies
-        run: mix deps.get
+        run: mix deps.get --check-locked
 
+      # --check-locked fails the build if the example app's mix.lock would
+      # change, so the versions under test are the ones the lock file records.
       - name: Install example dependencies
         working-directory: examples/phoenix_ecto_open_api_demo
-        run: mix deps.get
+        run: mix deps.get --check-locked
 
       - name: Compile example dependencies
         working-directory: examples/phoenix_ecto_open_api_demo
@@ -147,4 +164,4 @@ jobs:
         if: always()
         run: |
           echo "## Example App Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "Example suite completed on OTP ${{ env.OTP_VERSION }} / Elixir ${{ env.ELIXIR_VERSION }}." >> $GITHUB_STEP_SUMMARY
+          echo "Example suite completed on OTP ${{ matrix.otp }} / Elixir ${{ matrix.elixir }}." >> $GITHUB_STEP_SUMMARY
