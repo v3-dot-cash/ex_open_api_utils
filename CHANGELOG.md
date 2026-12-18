@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.17.2...v0.18.0) (2026-12-18)
+
+
+### Features
+
+* **mapper:** write binary fields as base16 or base64 text with encoding: ([6c46a9e](https://github.com/v3-dot-cash/ex_open_api_utils/commit/6c46a9eeeb943c79e8118c688d0e2062a65111b4))
+* **mapper:** write binary fields as base16 or base64 text with encoding: ([c4d606a](https://github.com/v3-dot-cash/ex_open_api_utils/commit/c4d606af0060ed0733f41733b9c5082b10a21f1d)), closes [#55](https://github.com/v3-dot-cash/ex_open_api_utils/issues/55)
+
 ## [0.17.2](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.17.1...v0.17.2) (2026-12-05)
 
 
