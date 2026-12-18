@@ -40,6 +40,8 @@ defimpl ExOpenApiUtils.Mapper, for: Any do
                   Map.get(arg, source)
                 end
 
+              val = ExOpenApiUtils.Mapper.Encoding.encode(val, property.encoding)
+
               raw_val = val
               val = val |> ExOpenApiUtils.Mapper.to_map()
 
@@ -68,7 +70,11 @@ defimpl ExOpenApiUtils.Mapper, for: Any do
               destination = property.source || property.key
 
               raw_val = Map.get(arg, property.key)
-              val = raw_val |> ExOpenApiUtils.Mapper.to_map()
+
+              val =
+                raw_val
+                |> ExOpenApiUtils.Mapper.to_map()
+                |> ExOpenApiUtils.Mapper.Encoding.decode(property)
 
               val =
                 ExOpenApiUtils.Mapper.Polymorphic.inject(
@@ -219,4 +225,61 @@ defmodule ExOpenApiUtils.Mapper.Polymorphic do
   end
 
   def inject(val, _raw_val, _property_key, _polymorphic_variants, _direction), do: val
+end
+
+defmodule ExOpenApiUtils.Mapper.InvalidEncoding do
+  @moduledoc """
+  The value the mapper puts in place of request text that is not valid in its
+  property's `encoding:`.
+
+  The mapper does not raise on such text. It hands this struct on under the
+  field's name, and `ExOpenApiUtils.Changeset.cast/4` passes it to
+  `Ecto.Changeset.cast/4`, where a `:binary` field cannot cast it: the
+  changeset is invalid with `{"is invalid", [type: :binary, validation: :cast]}`
+  on that field, the same error Ecto gives any value of the wrong type.
+  """
+
+  @enforce_keys [:encoding, :value]
+  defstruct [:encoding, :value]
+
+  @type t :: %__MODULE__{encoding: ExOpenApiUtils.Property.encoding(), value: term()}
+end
+
+defmodule ExOpenApiUtils.Mapper.Encoding do
+  @moduledoc false
+
+  # GH-55 — writes a binary value as text in its property's `encoding:`
+  # (`:from_ecto`) and reads the text back to bytes (`:from_open_api`).
+
+  alias ExOpenApiUtils.Mapper.InvalidEncoding
+  alias ExOpenApiUtils.Property
+
+  def encode(val, nil), do: val
+  def encode(nil, _encoding), do: nil
+  def encode(bytes, :base16) when is_binary(bytes), do: Base.encode16(bytes, case: :lower)
+  def encode(bytes, :base64) when is_binary(bytes), do: Base.encode64(bytes)
+  def encode(bytes, :base64url) when is_binary(bytes), do: Base.url_encode64(bytes)
+
+  def decode(val, %Property{encoding: nil}), do: val
+  def decode(nil, %Property{}), do: nil
+
+  # OpenApiSpex's cast has already decoded base64 for `format: :byte`, so the
+  # value here is bytes. Decoding it again would corrupt it.
+  def decode(val, %Property{schema: %OpenApiSpex.Schema{format: :byte}}), do: val
+
+  def decode(text, %Property{encoding: encoding}) when is_binary(text) do
+    case decode_text(text, encoding) do
+      {:ok, bytes} -> bytes
+      :error -> %InvalidEncoding{encoding: encoding, value: text}
+    end
+  end
+
+  def decode(val, %Property{encoding: encoding}),
+    do: %InvalidEncoding{encoding: encoding, value: val}
+
+  # Reading is lenient where RFC 4648 allows a variant: hex in either case,
+  # base64 with or without its `=` padding.
+  defp decode_text(text, :base16), do: Base.decode16(text, case: :mixed)
+  defp decode_text(text, :base64), do: Base.decode64(text, padding: false)
+  defp decode_text(text, :base64url), do: Base.url_decode64(text, padding: false)
 end

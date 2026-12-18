@@ -250,6 +250,47 @@ open_api_property(
 - `required: [:field]` + `nullable: true` - Field must be present but can be null
 - Not in required + `nullable: true` - Field can be omitted or explicitly set to null
 
+### Write binary fields as text with `encoding:`
+
+A field kept as raw bytes can be answered as text. Give the property an
+`encoding:` and the mapper writes the bytes in it, and reads request text back
+to bytes:
+
+```elixir
+open_api_property(
+  key: :sha256,
+  encoding: :base16,
+  schema: %Schema{type: :string, pattern: "^[0-9a-f]{64}$", readOnly: true}
+)
+
+schema "files" do
+  field :sha256, :binary   # 32 bytes
+end
+
+ExOpenApiUtils.Mapper.to_map(%MyApp.File{sha256: :crypto.hash(:sha256, "hello")})
+#=> %{"sha256" => "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"}
+```
+
+| `encoding:`  | Written as (RFC 4648)                      | Also read                 |
+|--------------|--------------------------------------------|---------------------------|
+| `:base16`    | lower-case hex                             | upper-case hex            |
+| `:base64`    | standard alphabet, `=` padded              | without padding           |
+| `:base64url` | URL and filename safe alphabet, `=` padded | without padding           |
+
+- `nil` stays `nil`, and follows the usual `nullable` rules.
+- `source:` works as usual: the bytes are read from the source field and the
+  text is written under `key`, and the other way on a request.
+- Request text that is not valid in the encoding does not raise. The mapper
+  puts an `ExOpenApiUtils.Mapper.InvalidEncoding` struct in its place, which a
+  `:binary` field cannot cast, so `cast/4` marks the field
+  `{"is invalid", [type: :binary, validation: :cast]}`. Add a `pattern` to the
+  schema as well to reject such text when OpenApiSpex validates the request.
+- `format: :byte` does not turn the option on. OpenApiSpex already decodes
+  base64 for `format: :byte` when it casts a request, so with both set the
+  mapper writes base64 and leaves the request bytes as they are. Any encoding
+  other than `:base64` together with `format: :byte` fails at compile time.
+- Without `encoding:` a property is copied as it is, as before.
+
 ### Use enum_schema for TypeScript enums
 
 ```elixir
