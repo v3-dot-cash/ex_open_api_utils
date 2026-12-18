@@ -209,14 +209,46 @@ defmodule ExOpenApiUtils do
     end
   end
 
+  @doc """
+  Declares an OpenAPI property for a field of the schema.
+
+  ## Options
+
+    * `:key` - (required) the property name on the wire
+    * `:schema` - (required) an `OpenApiSpex.Schema` or a schema module
+    * `:source` - the Ecto field (or a path of fields) the property maps to;
+      defaults to `:key`
+    * `:encoding` - `:base16`, `:base64` or `:base64url` (RFC 4648). The
+      mapper writes a binary value as text in this encoding and reads request
+      text back to bytes. `:base16` is written lower case. Text that is not
+      valid reaches `cast/4` as an `ExOpenApiUtils.Mapper.InvalidEncoding`,
+      which marks the field `"is invalid"`. `format: :byte` does not set it.
+
+  ## Example
+
+      open_api_property(
+        key: :sha256,
+        encoding: :base16,
+        schema: %Schema{type: :string, pattern: "^[0-9a-f]{64}$", readOnly: true}
+      )
+  """
   defmacro open_api_property(opts) do
     schema = Keyword.fetch!(opts, :schema)
     key = Keyword.fetch!(opts, :key)
     source = Keyword.get(opts, :source, key)
+    encoding = Keyword.get(opts, :encoding)
 
     quote do
       alias ExOpenApiUtils.Property
-      property = %Property{schema: unquote(schema), key: unquote(key), source: unquote(source)}
+
+      property =
+        Property.validate!(%Property{
+          schema: unquote(schema),
+          key: unquote(key),
+          source: unquote(source),
+          encoding: unquote(encoding)
+        })
+
       Module.put_attribute(__MODULE__, :open_api_properties, property)
     end
   end
