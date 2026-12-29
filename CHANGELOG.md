@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.18.0...v0.18.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **changeset:** cast/4 gives to_map/1 only a struct ([b3cf981](https://github.com/v3-dot-cash/ex_open_api_utils/commit/b3cf9814ffe8dd13df8aa5d62dfce833ee8ca5e2)), closes [#58](https://github.com/v3-dot-cash/ex_open_api_utils/issues/58)
+
 ## [0.18.0](https://github.com/v3-dot-cash/ex_open_api_utils/compare/v0.17.2...v0.18.0) (2026-12-18)
 
 
